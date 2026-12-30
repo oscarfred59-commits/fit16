@@ -5,7 +5,8 @@ import type { Joint, SessionId } from '../data/types';
 import type { ActionKind } from '../logic/adjust';
 import type { ExerciseLog } from '../logic/progression';
 import type { RamadanSettings, Variant } from '../logic/program';
-import type { Lang } from '../logic/kitchen';
+import type { Lang } from '../i18n';
+import type { Sex } from '../logic/calories';
 
 export interface Profile {
   age: number;
@@ -22,6 +23,10 @@ export interface Profile {
 }
 
 export interface Settings {
+  /** Empty = the language of the phone */
+  lang?: Lang;
+  /** Changes the calorie formula, the protein target and the colours. Empty = man */
+  sex?: Sex;
   theme: 'dark' | 'light' | 'system';
   startDate: string;
   activityFactor: number;
@@ -29,7 +34,8 @@ export interface Settings {
   includeSnack: boolean;
   supplements: Supplement['id'][];
   ramadan: RamadanSettings;
-  cookLang: Lang;
+  /** Empty = Arabic when the app is in Arabic, else French */
+  cookLang?: Lang;
   people: number;
   sound: boolean;
   lastBackup?: string;

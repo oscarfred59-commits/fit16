@@ -22,7 +22,7 @@ describe('calories', () => {
     for (let weightKg = 50; weightKg <= 160; weightKg += 5)
       for (let age = 18; age <= 80; age += 6)
         for (const adjustment of [0, -150, -600, -2000])
-          expect(calorieTarget({ weightKg, heightCm: 165, age, activityFactor: 1.45, deficit: 750, adjustment })).toBeGreaterThanOrEqual(KCAL_FLOOR);
+          expect(calorieTarget({ weightKg, heightCm: 165, age, activityFactor: 1.45, deficit: 750, adjustment })).toBeGreaterThanOrEqual(KCAL_FLOOR.man);
   });
 });
 

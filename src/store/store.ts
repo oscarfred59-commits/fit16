@@ -1,6 +1,7 @@
 // All app data lives in memory while the app is open, and every change is written to IndexedDB on the phone.
 import { useSyncExternalStore } from 'react';
 import { PROGRAM_START } from '../data/program';
+import { t } from '../i18n';
 import { makeBackup, parseBackup, type Backup, type BackupPhoto } from '../logic/backup';
 import { db, storeNames } from './db';
 import type { ActiveSession, AppState, CheckIn, DayLog, PainFlag, Photo, Profile, SessionLog, Settings } from './types';
@@ -13,7 +14,6 @@ export const defaultSettings: Settings = {
   includeSnack: true,
   supplements: [],
   ramadan: { on: false, start: '2027-02-08', end: '2027-03-09', when: 'before', iftar: '18:15' },
-  cookLang: 'fr',
   people: 1,
   sound: true,
 };
@@ -43,7 +43,7 @@ export const setSaveErrorHandler = (f: SaveListener) => { onSaveError = f; };
 function save(work: () => Promise<unknown>) {
   work().catch((e: unknown) => {
     console.error(e);
-    onSaveError('Could not save on this phone. Free some storage, then export a backup in Settings.');
+    onSaveError(t('Could not save on this phone. Free some storage, then export a backup in Settings.'));
   });
 }
 

@@ -1,6 +1,6 @@
 export type ConditionId =
   | 'high-blood-pressure' | 'heart' | 'kidney' | 'kidney-stones' | 'liver' | 'diabetes' | 'reflux' | 'anxiety-sleep' | 'bleeding'
-  | 'high-calcium' | 'milk-allergy' | 'lactose' | 'fish-allergy' | 'gout';
+  | 'high-calcium' | 'milk-allergy' | 'lactose' | 'fish-allergy' | 'gout' | 'pregnant' | 'breastfeeding';
 
 export type MedicineId =
   | 'blood-thinner' | 'blood-pressure' | 'diuretic' | 'anti-inflammatory' | 'stimulant' | 'antidepressant' | 'thyroid'
@@ -21,7 +21,12 @@ export const conditions: Record<ConditionId, string> = {
   lactose: 'Lactose intolerance',
   'fish-allergy': 'Fish or shellfish allergy',
   gout: 'Gout',
+  pregnant: 'Pregnant',
+  breastfeeding: 'Breastfeeding, or gave birth in the last 6 months',
 };
+
+/** Asked only when the answer to "man or woman" is woman */
+export const womenOnly: ConditionId[] = ['pregnant', 'breastfeeding'];
 
 export const medicines: Record<MedicineId, string> = {
   'blood-thinner': 'Blood thinner (warfarin, Sintrom, Xarelto, Eliquis, aspirin, Plavix)',
@@ -63,18 +68,19 @@ export interface Supplement {
 
 export const supplements: Supplement[] = [
   {
-    id: 'whey', name: 'Whey protein', status: 'optional', statusNote: 'Only on days when your food does not reach 160 g of protein',
+    id: 'whey', name: 'Whey protein', status: 'optional', statusNote: 'Only on days when your food does not reach {0} g of protein',
     does: 'A quick source of protein. It helps you keep muscle while losing weight, the same way chicken, eggs or fish do. It does not burn fat.',
-    dose: '1 scoop (30 g) gives about 24 g of protein. Take 1 scoop, or 2 at most, to fill the gap up to 160 g.',
+    dose: '1 scoop (30 g) gives about 24 g of protein. Take 1 scoop, or 2 at most, to fill the gap up to {0} g.',
     timing: 'Any time of day. After training or as your snack is easiest.',
     avoid: 'People with a milk allergy. People with kidney disease should ask their doctor before eating more protein.',
-    note: 'The menus already give about 160 g or more. Most weeks you will not need it.',
+    note: 'The menus already give about {0} g or more. Most weeks you will not need it.',
     daily: '1 scoop, only if short of protein', monthly: '0 to 300 g (up to 10 scoops). One 900 g tub lasts about 3 months.',
     conflicts: [
       { when: 'milk-allergy', level: 'stop', text: 'Whey is made from milk. Do not take it.' },
       { when: 'lactose', level: 'care', text: 'Choose whey isolate, which has very little lactose, or use egg protein.' },
-      { when: 'kidney', level: 'doctor', text: 'Ask your doctor how much protein you may eat. This also applies to the 160 g target in this plan.' },
+      { when: 'kidney', level: 'doctor', text: 'Ask your doctor how much protein you may eat. This also applies to the {0} g target in this plan.' },
       { when: 'liver', level: 'doctor', text: 'Ask your doctor before adding protein powder.' },
+      { when: 'pregnant', level: 'doctor', text: 'Ask your doctor or midwife before you take any supplement.' },
       { when: 'thyroid', level: 'care', text: 'Take your thyroid tablet first and wait 4 hours before whey or dairy.' },
       { when: 'antibiotic', level: 'care', text: 'Some antibiotics bind to the calcium in whey. Keep 2 to 4 hours between them and ask your pharmacist.' },
     ],
@@ -93,6 +99,8 @@ export const supplements: Supplement[] = [
       { when: 'anti-inflammatory', level: 'doctor', text: 'Regular anti-inflammatory tablets also load the kidneys. Ask your doctor first.' },
       { when: 'high-blood-pressure', level: 'care', text: 'Have your kidney function checked before you start, because high blood pressure can affect it.' },
       { when: 'diabetes', level: 'doctor', text: 'Have your kidney function checked and ask your doctor first.' },
+      { when: 'pregnant', level: 'stop', text: 'There is not enough research in pregnancy. Do not take it unless your doctor agrees.' },
+      { when: 'breastfeeding', level: 'doctor', text: 'There is not enough research while breastfeeding. Ask your doctor first.' },
       { when: 'lithium', level: 'doctor', text: 'Lithium depends on your kidneys and your water balance. Ask your doctor first.' },
     ],
   },
@@ -108,6 +116,8 @@ export const supplements: Supplement[] = [
       { when: 'heart', level: 'stop', text: 'Do not use caffeine before training unless your doctor agrees.' },
       { when: 'high-blood-pressure', level: 'doctor', text: 'Caffeine raises blood pressure for a few hours. Ask your doctor first.' },
       { when: 'anxiety-sleep', level: 'stop', text: 'It can make anxiety and insomnia worse. Skip it.' },
+      { when: 'pregnant', level: 'stop', text: 'In pregnancy the limit is 200 mg a day from all sources, coffee and tea included. Do not take caffeine to train.' },
+      { when: 'breastfeeding', level: 'care', text: 'Caffeine passes into breast milk. Stay under 200 mg a day from all sources.' },
       { when: 'reflux', level: 'care', text: 'It can make reflux worse. Take it with food, or skip it.' },
       { when: 'stimulant', level: 'stop', text: 'Do not add caffeine to a stimulant medicine without asking your doctor.' },
       { when: 'theophylline', level: 'stop', text: 'Caffeine and theophylline add up and can cause a racing heart. Avoid it.' },
@@ -126,6 +136,7 @@ export const supplements: Supplement[] = [
     daily: 'Dose from your doctor', monthly: '30 daily doses, or the ampoule your doctor writes on the prescription.',
     conflicts: [
       { when: 'high-calcium', level: 'stop', text: 'Vitamin D can raise calcium further. Do not take it unless your doctor agrees.' },
+      { when: 'pregnant', level: 'doctor', text: 'Ask your doctor or midwife before you take any supplement.' },
       { when: 'kidney', level: 'doctor', text: 'Your kidneys control vitamin D. Ask your doctor.' },
       { when: 'kidney-stones', level: 'doctor', text: 'It can raise calcium in your urine. Ask your doctor.' },
       { when: 'diuretic', level: 'doctor', text: 'Thiazide water pills with vitamin D can raise calcium. Ask your doctor.' },
@@ -142,6 +153,7 @@ export const supplements: Supplement[] = [
     daily: '250 to 500 mg EPA + DHA', monthly: '30 capsules that give 250 to 500 mg EPA + DHA each.',
     conflicts: [
       { when: 'fish-allergy', level: 'stop', text: 'Do not take fish oil. Ask your doctor about algae oil.' },
+      { when: 'pregnant', level: 'doctor', text: 'Ask your doctor or midwife before you take any supplement.' },
       { when: 'blood-thinner', level: 'doctor', text: 'It can increase bleeding with blood thinners. Ask your doctor first.' },
       { when: 'bleeding', level: 'stop', text: 'It can increase bleeding. Do not take it unless your doctor agrees.' },
       { when: 'heart', level: 'doctor', text: 'High doses are linked to irregular heartbeat. Ask your doctor.' },
@@ -161,5 +173,5 @@ export const notRecommended: string[] = [
   'Fat burners: little or no effect, and some contain hidden stimulants.',
   'Detox teas: you lose water, not fat. Many contain laxatives.',
   'Testosterone boosters: no useful effect in healthy men, and some are contaminated.',
-  'BCAAs: useless when you already eat 160 g of protein.',
+  'BCAAs: useless when you already eat {0} g of protein.',
 ];

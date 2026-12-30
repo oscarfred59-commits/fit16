@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { daysBetween, shortDate } from '../logic/dates';
+import { dec, t } from '../i18n';
+import { tx } from '../i18n/tx';
 
 export interface Point {
   date: string;
@@ -54,13 +56,13 @@ export function LineChart({ line, raw = [], goal, from, to, unit, label }: Props
   return (
     <div className="stack-s">
       <p className="small num" style={{ minHeight: 21 }}>
-        {active ? <><b>{active.value.toFixed(1)} {unit}</b> <span className="muted">on {shortDate(active.date)}</span></> : <span className="muted">Touch the chart to see a value</span>}
+        {active ? <><b>{dec(active.value, 1)} {unit}</b> <span className="muted">{tx('on {0}', shortDate(active.date))}</span></> : <span className="muted">{t('Touch the chart to see a value')}</span>}
       </p>
-      <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} onPointerDown={pick} onPointerMove={(e) => { if (e.buttons || e.pointerType === 'mouse') pick(e); }}>
-        {ticks.map((t) => (
-          <g key={t}>
-            <line className="grid" x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} />
-            <text x={pad.l - 8} y={y(t) + 4} textAnchor="end">{t}</text>
+      <svg className="chart" direction="ltr" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} onPointerDown={pick} onPointerMove={(e) => { if (e.buttons || e.pointerType === 'mouse') pick(e); }}>
+        {ticks.map((v) => (
+          <g key={v}>
+            <line className="grid" x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} />
+            <text x={pad.l - 8} y={y(v) + 4} textAnchor="end">{dec(v)}</text>
           </g>
         ))}
         <text x={pad.l} y={H - 6}>{shortDate(from)}</text>
@@ -78,8 +80,8 @@ export function LineChart({ line, raw = [], goal, from, to, unit, label }: Props
         {active && <circle className="dot" cx={x(active.date)} cy={y(active.value)} r="5" />}
       </svg>
       <details>
-        <summary className="small">Show as a table</summary>
-        <table className="num small"><tbody>{[...points].reverse().map((p, i) => <tr key={i}><td>{shortDate(p.date)}</td><td>{p.value.toFixed(1)} {unit}</td></tr>)}</tbody></table>
+        <summary className="small">{t('Show as a table')}</summary>
+        <table className="num small"><tbody>{[...points].reverse().map((p, i) => <tr key={i}><td>{shortDate(p.date)}</td><td>{dec(p.value, 1)} {unit}</td></tr>)}</tbody></table>
       </details>
     </div>
   );

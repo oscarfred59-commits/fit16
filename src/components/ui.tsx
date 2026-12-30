@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { isoDate } from '../logic/dates';
 import { Icon } from './icons';
+import { dec, t } from '../i18n';
+import { ThemeButton } from './ThemeButton';
 
 // ---------- Router (addresses look like #/food) ----------
 
@@ -68,11 +70,12 @@ export function Toast() {
 export function Header({ title, sub, back }: { title: string; sub?: ReactNode; back?: string | true }) {
   return (
     <header className="row top">
-      {back && <button className="icon-btn" aria-label="Back" onClick={() => (back === true ? goBack() : go(back))}><Icon name="back" /></button>}
+      {back && <button className="icon-btn" aria-label={t('Back')} onClick={() => (back === true ? goBack() : go(back))}><Icon name="back" /></button>}
       <div className="grow stack-s">
         <h1>{title}</h1>
         {sub && <p className="muted">{sub}</p>}
       </div>
+      {!back && <ThemeButton />}
     </header>
   );
 }
@@ -97,7 +100,7 @@ export function Switch({ checked, onChange, label, hint }: { checked: boolean; o
 export function Choice<T extends string | number>({ options, value, onChange, label }: { options: [T, string][]; value: T | undefined; onChange: (v: T) => void; label: string }) {
   return (
     <div className="chips" role="radiogroup" aria-label={label}>
-      {options.map(([v, text]) => <button key={v} className="chip" role="radio" aria-checked={v === value} onClick={() => onChange(v)}>{text}</button>)}
+      {options.map(([v, text]) => <button key={v} className="chip" role="radio" aria-checked={v === value} onClick={() => onChange(v)}>{t(text)}</button>)}
     </div>
   );
 }
@@ -106,7 +109,7 @@ export function MultiChoice<T extends string>({ options, value, onChange, label 
   return (
     <div className="chips" role="group" aria-label={label}>
       {options.map(([v, text]) => (
-        <button key={v} className="chip" aria-pressed={value.includes(v)} onClick={() => onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v])}>{text}</button>
+        <button key={v} className="chip" aria-pressed={value.includes(v)} onClick={() => onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v])}>{t(text)}</button>
       ))}
     </div>
   );
@@ -121,10 +124,10 @@ export const parseNumber = (text: string): number | undefined => {
 export function NumberField({ label, unit, value, onChange, hint, min, max }: {
   label: string; unit: string; value: number | undefined; onChange: (v: number | undefined) => void; hint?: string; min?: number; max?: number;
 }) {
-  const [text, setText] = useState(value === undefined ? '' : String(value));
+  const [text, setText] = useState(value === undefined ? '' : dec(value));
   const last = useRef(value);
   useEffect(() => {
-    if (value !== last.current) { setText(value === undefined ? '' : String(value)); last.current = value; }
+    if (value !== last.current) { setText(value === undefined ? '' : dec(value)); last.current = value; }
   }, [value]);
   const wrong = value !== undefined && ((min !== undefined && value < min) || (max !== undefined && value > max));
   return (
@@ -135,29 +138,29 @@ export function NumberField({ label, unit, value, onChange, hint, min, max }: {
           onChange={(e) => { setText(e.target.value); const n = parseNumber(e.target.value); last.current = n; onChange(n); }} />
         <em>{unit}</em>
       </div>
-      {wrong ? <small className="danger">Enter a number from {min} to {max}.</small> : hint && <small className="muted">{hint}</small>}
+      {wrong ? <small className="danger">{t('Enter a number from {0} to {1}.', min ?? 0, max ?? '')}</small> : hint && <small className="muted">{hint}</small>}
     </label>
   );
 }
 
 export function Stepper({ value, step, unit, onChange, label, min = 0 }: { value: number; step: number; unit: string; onChange: (v: number) => void; label: string; min?: number }) {
-  const [text, setText] = useState(String(value));
-  useEffect(() => { if (parseNumber(text) !== value) setText(String(value)); }, [value]); // eslint-disable-line
+  const [text, setText] = useState(dec(value));
+  useEffect(() => { if (parseNumber(text) !== value) setText(dec(value)); }, [value]); // eslint-disable-line
   const move = (d: number) => {
     const n = Math.max(min, Math.round((value + d) * 100) / 100);
-    setText(String(n));
+    setText(dec(n));
     onChange(n);
   };
   return (
     <div className="stepper">
-      <button aria-label={`Less ${label}`} onClick={() => move(-step)}><Icon name="minus" /></button>
+      <button aria-label={t('Less {0}', label)} onClick={() => move(-step)}><Icon name="minus" /></button>
       <div>
         <input className="num" inputMode="decimal" aria-label={label} value={text} onFocus={(e) => e.target.select()}
           onChange={(e) => { setText(e.target.value); const n = parseNumber(e.target.value); if (n !== undefined && n >= min) onChange(n); }}
-          onBlur={() => setText(String(value))} />
+          onBlur={() => setText(dec(value))} />
         <small>{unit}</small>
       </div>
-      <button aria-label={`More ${label}`} onClick={() => move(step)}><Icon name="plus" /></button>
+      <button aria-label={t('More {0}', label)} onClick={() => move(step)}><Icon name="plus" /></button>
     </div>
   );
 }
@@ -175,7 +178,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
       <div className="sheet-body">
         <div className="row between">
           <h2>{title}</h2>
-          <button className="icon-btn" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
+          <button className="icon-btn" aria-label={t('Close')} onClick={onClose}><Icon name="close" /></button>
         </div>
         {children}
       </div>
@@ -205,9 +208,9 @@ export async function shareText(title: string, text: string) {
 export async function copyText(text: string) {
   try {
     await navigator.clipboard.writeText(text);
-    toast('Copied');
+    toast(t('Copied'));
   } catch {
-    toast('Copying did not work. Use Share instead.');
+    toast(t('Copying did not work. Use Share instead.'));
   }
 }
 
@@ -222,5 +225,5 @@ export function downloadFile(name: string, content: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-export const fmtKg = (v: number) => `${(Math.round(v * 10) / 10).toFixed(1)} kg`;
-export const thousands = (v: number) => Math.round(v).toLocaleString('en-US');
+export const fmtKg = (v: number) => t('{0} kg', dec(Math.round(v * 10) / 10, 1));
+export { thousands } from '../i18n';

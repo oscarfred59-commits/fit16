@@ -1,4 +1,6 @@
 // Dates are plain "YYYY-MM-DD" strings in the phone's local time. No time zones, no surprises.
+import { t } from '../i18n';
+
 const DAY_MS = 86_400_000;
 
 function toUtc(date: string): number {
@@ -25,14 +27,13 @@ export function weekday(date: string): number {
 }
 
 export const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-export const dayNamesFr = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
-const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export function shortDate(date: string): string {
   const [, m, d] = date.split('-').map(Number);
-  return `${d} ${months[m - 1]}`;
+  return `${d} ${t(months[m - 1])}`;
 }
 
 export function longDate(date: string): string {
-  return `${dayNames[weekday(date)]} ${shortDate(date)}`;
+  return `${t(dayNames[weekday(date)])} ${shortDate(date)}`;
 }

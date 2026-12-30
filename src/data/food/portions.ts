@@ -1,4 +1,7 @@
 // Simple hand rules for restaurants and family meals. Values are averages for a man's hand.
+// A woman's hand is smaller, so unitsFor() makes the amounts smaller too.
+import type { Sex } from '../../logic/calories';
+
 export interface PortionUnit {
   id: 'palm' | 'fist' | 'thumb' | 'bread' | 'sweet' | 'drink';
   name: string;
@@ -6,16 +9,27 @@ export interface PortionUnit {
   kcal: number;
   protein: number;
   target: string;
+  /** Weight in grams, shown in the text as {0} */
+  grams?: number;
 }
 
 export const portionUnits: PortionUnit[] = [
-  { id: 'palm', name: 'Palm of protein', what: 'Chicken, fish, meat, kefta or 2 eggs. Size and thickness of your palm, about 120 g cooked.', kcal: 200, protein: 30, target: 'Take 1.5 to 2' },
+  { id: 'palm', name: 'Palm of protein', what: 'Chicken, fish, meat, kefta or 2 eggs. Size and thickness of your palm, about {0} g cooked.', grams: 120, kcal: 200, protein: 30, target: 'Take 1.5 to 2' },
   { id: 'fist', name: 'Fist of starch', what: 'Rice, couscous, potatoes, pasta or lentils, cooked.', kcal: 200, protein: 6, target: 'Take 1' },
-  { id: 'bread', name: 'Hand of bread', what: 'A piece the size of your open hand without fingers, about 50 g.', kcal: 125, protein: 4.5, target: 'Take 1, only if you skip the starch' },
+  { id: 'bread', name: 'Hand of bread', what: 'A piece the size of your open hand without fingers, about {0} g.', grams: 50, kcal: 125, protein: 4.5, target: 'Take 1, only if you skip the starch' },
   { id: 'thumb', name: 'Thumb of oil or fat', what: 'Olive oil, butter, sauce, nuts or cheese. One tablespoon.', kcal: 110, protein: 0, target: 'Take 1' },
   { id: 'sweet', name: 'Pastry or dessert', what: 'One chebakia, gazelle horn, small cake slice or scoop of ice cream.', kcal: 200, protein: 3, target: '0 or 1' },
   { id: 'drink', name: 'Sweet drink', what: 'Glass of soda, juice or sweet mint tea with 3 sugars.', kcal: 90, protein: 0, target: 'Choose water or tea without sugar' },
 ];
+
+const byHand: PortionUnit['id'][] = ['palm', 'fist', 'bread', 'thumb'];
+const smaller = (v: number, step: number) => Math.round((v * 0.75) / step) * step;
+
+export function unitsFor(sex: Sex = 'man'): PortionUnit[] {
+  if (sex === 'man') return portionUnits;
+  return portionUnits.map((u) => (byHand.includes(u.id)
+    ? { ...u, kcal: smaller(u.kcal, 5), protein: smaller(u.protein, 0.5), ...(u.grams ? { grams: smaller(u.grams, 10) } : {}) } : u));
+}
 
 export const restaurantRules: string[] = [
   'Fill half your plate with salad or vegetables first.',

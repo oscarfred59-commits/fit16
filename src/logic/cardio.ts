@@ -1,4 +1,5 @@
 import type { CardioBlock } from '../data/types';
+import { t } from '../i18n';
 
 export interface CardioPhase {
   label: 'Easy start' | 'Hard' | 'Easy' | 'Easy finish' | 'Steady' | 'Done';
@@ -24,11 +25,11 @@ export function cardioPhase(c: CardioBlock, elapsed: number): CardioPhase {
 
 /** RPE for cardio, in words */
 export function hardText(rpe: number): string {
-  return rpe <= 7 ? 'you can say only a few words' : 'you cannot talk, but you stay in control';
+  return rpe <= 7 ? t('you can say only a few words') : t('you cannot talk, but you stay in control');
 }
 
 export function effortText(rpe: number): string {
-  if (rpe <= 3) return 'Very easy. You could sing.';
-  if (rpe <= 5) return 'Easy. You can speak in full sentences.';
-  return `Hard: ${hardText(rpe)}.`;
+  if (rpe <= 3) return t('Very easy. You could sing.');
+  if (rpe <= 5) return t('Easy. You can speak in full sentences.');
+  return t('Hard: {0}.', hardText(rpe));
 }

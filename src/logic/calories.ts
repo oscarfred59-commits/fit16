@@ -1,17 +1,22 @@
 // Calorie and step targets.
-export const KCAL_FLOOR = 1900;
-export const PROTEIN_TARGET = 160;
+export type Sex = 'man' | 'woman';
+/** The lowest calorie target the app ever gives */
+export const KCAL_FLOOR: Record<Sex, number> = { man: 1900, woman: 1500 };
+/** Grams of protein a day */
+export const PROTEIN_TARGET: Record<Sex, number> = { man: 160, woman: 120 };
 export const STEP_GOAL = 10_000;
 
 export interface Body {
   weightKg: number;
   heightCm: number;
   age: number;
+  /** Without an answer the app uses the numbers for men */
+  sex?: Sex;
 }
 
-/** Mifflin-St Jeor equation for men, kcal a day at rest */
-export function restingCalories({ weightKg, heightCm, age }: Body): number {
-  return 10 * weightKg + 6.25 * heightCm - 5 * age + 5;
+/** Mifflin-St Jeor equation, kcal a day at rest */
+export function restingCalories({ weightKg, heightCm, age, sex = 'man' }: Body): number {
+  return 10 * weightKg + 6.25 * heightCm - 5 * age + (sex === 'woman' ? -161 : 5);
 }
 
 /** Resting calories multiplied by an activity factor (training 5 to 6 times a week plus daily steps) */
@@ -31,10 +36,10 @@ export function clampDeficit(deficit: number): number {
   return Math.min(750, Math.max(500, deficit));
 }
 
-/** Daily calorie target, rounded to 10 and never below 1,900 */
+/** Daily calorie target, rounded to 10 and never below the minimum: 1,900 for men, 1,500 for women */
 export function calorieTarget(input: CalorieInput): number {
   const raw = maintenanceCalories(input, input.activityFactor) - clampDeficit(input.deficit) + (input.adjustment ?? 0);
-  return Math.max(KCAL_FLOOR, Math.round(raw / 10) * 10);
+  return Math.max(KCAL_FLOOR[input.sex ?? 'man'], Math.round(raw / 10) * 10);
 }
 
 /** Expected loss in kg a week for a given daily deficit (7,700 kcal per kg of body fat) */

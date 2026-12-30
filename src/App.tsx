@@ -1,10 +1,12 @@
-import { Component, useEffect, useState, type ReactNode } from 'react';
+import { Component, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import type { SessionId } from './data/types';
 import { phases } from './data/program';
 import { Icon } from './components/icons';
 import { Toast, toast, useRoute } from './components/ui';
 import { load, setSaveErrorHandler, useApp } from './store/store';
+import type { Settings as SettingsType } from './store/types';
+import { useLight } from './components/ThemeButton';
 import { CheckIn } from './screens/CheckIn';
 import { Food, Portions } from './screens/Food';
 import { Kitchen } from './screens/Kitchen';
@@ -15,8 +17,9 @@ import { Plan, SessionPage, Week } from './screens/Plan';
 import { Progress } from './screens/Progress';
 import { Today } from './screens/Today';
 import { Workout } from './screens/Workout';
+import { isRtl, msg, phoneLang, setLang, setToWoman, t } from './i18n';
 
-const tabs = [['/', 'Today', 'today'], ['/plan', 'Plan', 'plan'], ['/food', 'Food', 'food'], ['/progress', 'Progress', 'progress'], ['/more', 'More', 'more']] as const;
+const tabs = [['/', msg('Today'), 'today'], ['/plan', msg('Plan'), 'plan'], ['/food', msg('Food'), 'food'], ['/progress', msg('Progress'), 'progress'], ['/more', msg('More'), 'more']] as const;
 const tabOf: Record<string, string> = { '': '/', plan: '/plan', session: '/plan', checkin: '/', food: '/food', kitchen: '/food', portions: '/food', progress: '/progress' };
 
 function screen(route: string): ReactNode {
@@ -41,18 +44,24 @@ function screen(route: string): ReactNode {
   }
 }
 
-function useTheme(theme: 'dark' | 'light' | 'system') {
-  useEffect(() => {
-    const query = window.matchMedia('(prefers-color-scheme: light)');
-    const apply = () => {
-      const light = theme === 'light' || (theme === 'system' && query.matches);
-      document.documentElement.dataset.theme = light ? 'light' : 'dark';
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#eff3f0' : '#0d1412');
-    };
-    apply();
-    query.addEventListener('change', apply);
-    return () => query.removeEventListener('change', apply);
-  }, [theme]);
+const barColors = { man: { dark: '#0a2a24', light: '#e9fbf4' }, woman: { dark: '#2d0f22', light: '#fff0f6' } };
+
+/** Colours, language and reading direction of the whole page */
+function usePage(settings: SettingsType) {
+  const lang = settings.lang ?? phoneLang();
+  const sex = settings.sex ?? 'man';
+  const light = useLight(settings.theme);
+  // Set before anything is drawn, because every screen asks for its texts while drawing
+  setLang(lang);
+  setToWoman(sex === 'woman');
+  useLayoutEffect(() => {
+    const page = document.documentElement;
+    page.lang = lang;
+    page.dir = isRtl(lang) ? 'rtl' : 'ltr';
+    page.dataset.theme = light ? 'light' : 'dark';
+    page.dataset.look = sex === 'woman' ? 'pink' : 'green';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', barColors[sex][light ? 'light' : 'dark']);
+  }, [lang, light, sex]);
 }
 
 export function App() {
@@ -62,14 +71,14 @@ export function App() {
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW({
     onRegisteredSW(_url, r) { if (r) setInterval(() => { if (navigator.onLine) r.update().catch(() => {}); }, 60 * 60 * 1000); },
   });
-  useTheme(s.settings.theme);
+  usePage(s.settings);
   useEffect(() => {
     setSaveErrorHandler(toast);
     load().catch((e: unknown) => { console.error(e); setFailed(true); });
   }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [route]);
 
-  if (failed) return <main className="screen"><h1>The app cannot open its storage</h1><p>Close other tabs with this app, leave private mode, and open it again.</p><button className="btn primary" onClick={() => window.location.reload()}>Try again</button></main>;
+  if (failed) return <main className="screen"><h1>{t('The app cannot open its storage')}</h1><p>{t('Close other tabs with this app, leave private mode, and open it again.')}</p><button className="btn primary" onClick={() => window.location.reload()}>{t('Try again')}</button></main>;
   if (!s.ready) return null;
   if (!s.profile) return <><Onboarding /><Toast /></>;
 
@@ -80,13 +89,13 @@ export function App() {
     <>
       {needRefresh && (
         <div className="screen" style={{ paddingBottom: 0 }}>
-          <div className="note good-bg row between"><span className="small strong">A new version is ready.</span><button className="btn" onClick={() => updateServiceWorker(true)}>Update</button></div>
+          <div className="note good-bg row between"><span className="small strong">{t('A new version is ready.')}</span><button className="btn" onClick={() => updateServiceWorker(true)}>{t('Update')}</button></div>
         </div>
       )}
       {screen(route)}
       <div className="tabs">
-        <nav aria-label="Main">
-          {tabs.map(([path, label, icon]) => <a key={path} href={`#${path}`} aria-current={tab === path ? 'page' : undefined}><Icon name={icon} />{label}</a>)}
+        <nav aria-label={t('Main')}>
+          {tabs.map(([path, label, icon]) => <a key={path} href={`#${path}`} aria-current={tab === path ? 'page' : undefined}><span><Icon name={icon} /></span>{t(label)}</a>)}
         </nav>
       </div>
       <Toast />
@@ -103,9 +112,9 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: b
     if (!this.state.error) return this.props.children;
     return (
       <main className="screen">
-        <h1>Something went wrong</h1>
-        <p>Your data is still saved on this phone.</p>
-        <button className="btn primary big" onClick={() => { window.location.hash = '/'; window.location.reload(); }}>Open the app again</button>
+        <h1>{t('Something went wrong')}</h1>
+        <p>{t('Your data is still saved on this phone.')}</p>
+        <button className="btn primary big" onClick={() => { window.location.hash = '/'; window.location.reload(); }}>{t('Open the app again')}</button>
       </main>
     );
   }

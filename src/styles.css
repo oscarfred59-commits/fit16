@@ -1,45 +1,89 @@
 @import '@fontsource-variable/archivo/standard.css';
 
-/* Colours: night green like old zellige tiles, saffron for the one thing to press */
+/* Arabic letters. Archivo has none, so the browser takes them from here. */
+@font-face {
+  font-family: 'Alexandria Variable';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/alexandria/files/alexandria-arabic-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0600-06FF, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+/* Colours: emerald and sunny yellow. Women get the pink set below. Both come in dark and light. */
 :root {
-  --bg: #0d1412;
-  --surface: #16201d;
-  --raised: #20302b;
-  --line: #2e423c;
-  --ink: #eef4f1;
-  --muted: #a6b9b2;
-  --accent: #f5b83d;
-  --on-accent: #1b1302;
-  --accent-ink: #f5b83d;
-  --good: #58c79c;
-  --good-bg: #17342a;
-  --warn-bg: #3a2c0d;
-  --danger: #ff8a75;
-  --danger-bg: #41201a;
-  --shade: rgb(0 0 0 / 0.6);
-  --r: 18px;
-  --nav: 68px;
+  --bg: #0a2a24;
+  --surface: #113c33;
+  --raised: #1a5043;
+  --line: #2f7463;
+  --ink: #f2fffa;
+  --muted: #b4d9cd;
+  --accent: #ffc933;
+  --on-accent: #231800;
+  --accent-ink: #ffd35c;
+  --good: #3fe6a3;
+  --good-bg: #0d5a43;
+  --warn-bg: #574408;
+  --danger: #ffb3a3;
+  --danger-bg: #66241a;
+  --hero: #00705a;
+  --hero-raised: #00584a;
+  --shade: rgb(0 15 12 / 0.65);
+  --r: 20px;
+  --nav: 72px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
   color-scheme: dark;
 }
+:root[data-look='pink'] {
+  --bg: #2d0f22;
+  --surface: #431a33;
+  --raised: #5b2646;
+  --line: #8a4470;
+  --ink: #fff3f9;
+  --muted: #ecc2da;
+  --accent: #ff7ab8;
+  --on-accent: #3a0520;
+  --accent-ink: #ffa3cf;
+  --warn-bg: #6b1d47;
+  --danger: #ffb8a8;
+  --danger-bg: #6e2320;
+  --hero: #b81d66;
+  --hero-raised: #96134f;
+  --shade: rgb(30 5 20 / 0.65);
+}
 :root[data-theme='light'] {
-  --bg: #eff3f0;
+  --bg: #e9fbf4;
   --surface: #ffffff;
-  --raised: #e3eae6;
-  --line: #c9d5cf;
-  --ink: #10201a;
-  --muted: #4b5f57;
-  --accent: #f2ae2b;
-  --on-accent: #1b1302;
-  --accent-ink: #855300;
-  --good: #0a7049;
-  --good-bg: #d6efe3;
-  --warn-bg: #fdebc4;
-  --danger: #b3301a;
-  --danger-bg: #fbdfd9;
-  --shade: rgb(10 25 20 / 0.45);
+  --raised: #d5f5e8;
+  --line: #a3dfc8;
+  --ink: #06281f;
+  --muted: #38614f;
+  --accent: #ffc21a;
+  --on-accent: #231800;
+  --accent-ink: #855000;
+  --good: #00704a;
+  --good-bg: #c3f3dd;
+  --warn-bg: #ffedb8;
+  --danger: #b4260f;
+  --danger-bg: #ffdfd8;
+  --hero: #007d62;
+  --hero-raised: #00654f;
+  --shade: rgb(0 40 30 / 0.45);
   color-scheme: light;
+}
+:root[data-look='pink'][data-theme='light'] {
+  --bg: #fff0f6;
+  --raised: #ffe0ed;
+  --line: #f7b3d1;
+  --ink: #3a0a23;
+  --muted: #7c4060;
+  --accent: #ff6cae;
+  --on-accent: #3a0520;
+  --accent-ink: #b3125f;
+  --warn-bg: #ffd9e9;
+  --hero: #cf2272;
+  --hero-raised: #ad155a;
+  --shade: rgb(60 5 35 / 0.45);
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -47,7 +91,7 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   background: var(--bg);
   color: var(--ink);
-  font: 400 16px/1.45 'Archivo Variable', system-ui, sans-serif;
+  font: 400 16px/1.45 'Archivo Variable', 'Alexandria Variable', system-ui, sans-serif;
   overscroll-behavior-y: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -56,7 +100,7 @@ h1 { font-size: 28px; font-weight: 750; font-stretch: 112%; letter-spacing: -0.0
 h2 { font-size: 20px; font-weight: 700; }
 h3 { font-size: 17px; font-weight: 650; }
 p { text-wrap: pretty; }
-ul, ol { padding-left: 20px; }
+ul, ol { padding-inline-start: 20px; }
 li + li { margin-top: 6px; }
 a { color: inherit; }
 button, input, select { font: inherit; color: inherit; }
@@ -69,7 +113,7 @@ button { cursor: pointer; border: 0; background: none; text-align: inherit; }
 .good { color: var(--good); }
 .danger { color: var(--danger); }
 .accent { color: var(--accent-ink); }
-.right { text-align: right; }
+.right { text-align: end; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* Layout */
@@ -87,6 +131,10 @@ button { cursor: pointer; border: 0; background: none; text-align: inherit; }
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 
 .card { background: var(--surface); border-radius: var(--r); padding: 16px; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+/* The session of the day */
+.card.hero { --muted: #ffffff; --ink: #ffffff; --accent-ink: #ffffff; --raised: var(--hero-raised); --good-bg: var(--hero-raised); --good: #ffffff; --warn-bg: var(--hero-raised); background: var(--hero); color: #ffffff; }
+.hero h2 { font-size: 26px; font-weight: 750; }
+.hero .hero-min { font-size: 22px; }
 .card.flush { padding: 4px 16px; gap: 0; }
 .note { border-radius: 14px; padding: 12px 14px; background: var(--raised); display: grid; gap: 8px; }
 .note.warn { background: var(--warn-bg); }
@@ -114,7 +162,7 @@ button { cursor: pointer; border: 0; background: none; text-align: inherit; }
 /* Lists */
 .item { display: flex; align-items: center; gap: 12px; padding: 14px 0; min-height: 60px; width: 100%; text-decoration: none; }
 .item + .item, .divide > * + * { border-top: 1px solid var(--line); }
-.check { width: 48px; height: 48px; flex: none; display: grid; place-items: center; margin: -6px 0 -6px -10px; }
+.check { width: 48px; height: 48px; flex: none; display: grid; place-items: center; margin-block: -6px; margin-inline: -10px 0; }
 .check span { width: 28px; height: 28px; border-radius: 9px; border: 2px solid var(--muted); display: grid; place-items: center; }
 .check[aria-checked='true'] span { background: var(--good); border-color: var(--good); color: var(--bg); }
 
@@ -124,13 +172,14 @@ button { cursor: pointer; border: 0; background: none; text-align: inherit; }
 .input { width: 100%; min-height: 54px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); padding: 10px 14px; font-size: 18px; }
 .card .input { background: var(--bg); }
 .with-unit { position: relative; }
-.with-unit .input { padding-right: 58px; }
-.with-unit em { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--muted); }
+.with-unit .input { padding-inline-end: 66px; }
+.with-unit em { position: absolute; inset-inline-end: 14px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--muted); }
 .switch { width: 56px; height: 34px; border-radius: 20px; background: var(--line); position: relative; flex: none; transition: background 0.15s; }
 .switch::before { content: ''; position: absolute; inset: -8px; }
-.switch::after { content: ''; position: absolute; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); top: 4px; left: 4px; transition: transform 0.15s; }
+.switch::after { content: ''; position: absolute; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); top: 4px; inset-inline-start: 4px; transition: transform 0.15s; }
 .switch[aria-checked='true'] { background: var(--good); }
 .switch[aria-checked='true']::after { transform: translateX(22px); background: var(--bg); }
+[dir='rtl'] .switch[aria-checked='true']::after { transform: translateX(-22px); }
 
 /* Stepper */
 .stepper { display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; background: var(--raised); border-radius: 18px; }
@@ -146,7 +195,9 @@ button { cursor: pointer; border: 0; background: none; text-align: inherit; }
 .tabs { position: fixed; inset: auto 0 0; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: var(--safe-b); z-index: 5; }
 .tabs nav { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); height: var(--nav); }
 .tabs a { display: grid; place-content: center; justify-items: center; gap: 3px; text-decoration: none; font-size: 12px; font-weight: 600; color: var(--muted); }
-.tabs a[aria-current='page'] { color: var(--accent-ink); }
+.tabs a span { display: grid; place-items: center; width: 56px; height: 32px; border-radius: 16px; }
+.tabs a[aria-current='page'] { color: var(--ink); }
+.tabs a[aria-current='page'] span { background: var(--accent); color: var(--on-accent); }
 .action-bar { position: fixed; inset: auto 0 calc(var(--nav) + var(--safe-b)); padding: 20px 16px 12px; background: linear-gradient(to top, var(--bg) 72%, transparent); z-index: 4; pointer-events: none; }
 .action-bar > * { pointer-events: auto; max-width: 528px; margin: 0 auto; }
 .action-bar.low { inset: auto 0 0; padding-bottom: calc(var(--safe-b) + 14px); }
@@ -179,7 +230,7 @@ dialog.sheet::backdrop { background: var(--shade); }
 .clock { font-size: 76px; line-height: 1; font-weight: 750; font-stretch: 116%; text-align: center; letter-spacing: -0.02em; }
 .rest { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 10px; background: var(--raised); border-radius: 18px; padding: 10px 12px; margin-bottom: 10px; position: relative; overflow: hidden; }
 .rest > * { position: relative; }
-.rest .fill { position: absolute; inset: 0 auto 0 0; background: var(--good-bg); }
+.rest .fill { position: absolute; inset-block: 0; inset-inline-start: 0; background: var(--good-bg); }
 .rest strong { font-size: 30px; font-stretch: 110%; min-width: 84px; }
 .rest .btn { min-height: 48px; padding: 8px 14px; background: var(--surface); }
 
@@ -206,20 +257,20 @@ dialog.sheet::backdrop { background: var(--shade); }
 .chart .dot { fill: var(--good); stroke: var(--surface); stroke-width: 2; }
 .chart .hit { stroke: var(--ink); stroke-width: 1; opacity: 0.5; }
 .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); }
-.legend i { display: inline-block; width: 18px; height: 0; border-top: 3px solid var(--good); margin-right: 6px; vertical-align: middle; }
+.legend i { display: inline-block; width: 18px; height: 0; border-top: 3px solid var(--good); margin-inline-end: 6px; vertical-align: middle; }
 .legend i.goal { border-top: 2px dashed var(--muted); }
 .legend i.raw { width: 8px; height: 8px; border: 0; border-radius: 50%; background: var(--muted); opacity: 0.6; }
 
 .photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .photos button, .photos figure { border-radius: 12px; overflow: hidden; background: var(--raised); aspect-ratio: 3 / 4; position: relative; }
 .photos img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.photos small { position: absolute; left: 6px; bottom: 6px; background: rgb(0 0 0 / 0.65); color: #fff; padding: 2px 7px; border-radius: 7px; }
+.photos small { position: absolute; inset-inline-start: 6px; bottom: 6px; background: rgb(0 0 0 / 0.65); color: #fff; padding: 2px 7px; border-radius: 7px; }
 
 pre.sheet-text { white-space: pre-wrap; font: inherit; font-size: 15px; overflow-wrap: anywhere; }
 table { width: 100%; border-collapse: collapse; }
-td, th { padding: 9px 0; text-align: left; border-top: 1px solid var(--line); vertical-align: top; }
+td, th { padding: 9px 0; text-align: start; border-top: 1px solid var(--line); vertical-align: top; }
 th { color: var(--muted); font-weight: 600; font-size: 14px; border-top: 0; }
-td:last-child, th:last-child { text-align: right; }
+td:last-child, th:last-child { text-align: end; }
 details > summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; font-weight: 650; list-style: none; cursor: pointer; }
 details > summary::-webkit-details-marker { display: none; }
 details > summary::after { content: '+'; font-size: 24px; color: var(--muted); font-weight: 400; }
@@ -233,3 +284,9 @@ input[type='date'].input, input[type='time'].input { min-width: 0; width: 100%; 
 .steppers .stepper input { font-size: 26px; }
 .steppers .stepper small { font-size: 12px; white-space: nowrap; }
 .tight .btn { padding-inline: 8px; white-space: nowrap; }
+.big-title { font-size: 38px; }
+[dir='rtl'] .flip { transform: scaleX(-1); }
+/* Arabic letters are joined, so they never get extra spacing, and they need taller lines */
+:lang(ar) { letter-spacing: 0 !important; line-height: 1.6; }
+:lang(ar) :is(h1, h2, h3, .stat b, .btn) { line-height: 1.35; }
+:lang(ar) :is(.clock, .num b) { line-height: 1.1; }

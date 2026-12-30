@@ -223,7 +223,7 @@ export const upper: Exercise[] = [
   },
   {
     id: 'straight-arm-pulldown', name: 'Straight-arm cable pulldown', kind: 'load', pattern: 'vertical-pull',
-    equipment: 'High cable, bar or rope', muscles: 'Back', joints: ['shoulder'], step: 2.5,
+    equipment: 'High cable, bar or rope', muscles: 'Back muscles', joints: ['shoulder'], step: 2.5,
     alts: { busy: 'neutral-pulldown', pain: 'machine-row' },
     cues: [
       'Step back, bend slightly at the hips, arms almost straight.',

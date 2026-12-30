@@ -1,4 +1,5 @@
 // Decides the weight and reps to try next, from what you did last time.
+import { dec, t } from '../i18n';
 import type { Exercise, ExerciseRow } from '../data/types';
 
 export interface SetLog {
@@ -67,8 +68,8 @@ export function suggestNext({ exercise, row, history, lighterWeek, daysSince }: 
     return {
       weight: null, reps: low, change: 'start',
       reason: exercise.kind === 'load'
-        ? `First time. Pick a weight you could lift for about ${spare} more reps at the end of each set.`
-        : 'First time. Start at the low end and stop while your form is still clean.',
+        ? t('First time. Pick a weight you could lift for about {0} more reps at the end of each set.', spare)
+        : t('First time. Start at the low end and stop while your form is still clean.'),
     };
   }
 
@@ -77,22 +78,22 @@ export function suggestNext({ exercise, row, history, lighterWeek, daysSince }: 
   const topWeight = Math.max(...last.sets.map((s) => s.weight));
 
   if (exercise.kind !== 'load') {
-    if (lighterWeek) return { weight: 0, reps: low, change: 'light', reason: 'Lighter week. Stay at the low end.' };
-    if (last.pain) return { weight: 0, reps: low, change: 'down', reason: 'You logged pain last time. Stay easy and stop if it returns.' };
-    if (minReps >= high) return { weight: 0, reps: high, change: 'up', reason: 'You reached the top. Make it harder: slower reps or a longer pause.' };
+    if (lighterWeek) return { weight: 0, reps: low, change: 'light', reason: t('Lighter week. Stay at the low end.') };
+    if (last.pain) return { weight: 0, reps: low, change: 'down', reason: t('You logged pain last time. Stay easy and stop if it returns.') };
+    if (minReps >= high) return { weight: 0, reps: high, change: 'up', reason: t('You reached the top. Make it harder: slower reps or a longer pause.') };
     const unit = exercise.kind === 'time' || exercise.kind === 'mobility' ? 5 : 1;
-    return { weight: 0, reps: Math.min(high, Math.max(low, minReps + unit)), change: 'up', reason: `Last time: ${minReps}. Try a little more.` };
+    return { weight: 0, reps: Math.min(high, Math.max(low, minReps + unit)), change: 'up', reason: t('Last time: {0}. Try a little more.', minReps) };
   }
 
   if (lighterWeek) {
-    return { weight: roundDown(topWeight * 0.9, exercise.step), reps: low, change: 'light', reason: 'Lighter week. About 10 percent less weight.' };
+    return { weight: roundDown(topWeight * 0.9, exercise.step), reps: low, change: 'light', reason: t('Lighter week. About 10 percent less weight.') };
   }
   if (last.pain) {
-    return { weight: roundDown(topWeight * 0.8, exercise.step), reps: low, change: 'down', reason: 'You logged pain last time. Lighter weight, and stop if it returns.' };
+    return { weight: roundDown(topWeight * 0.8, exercise.step), reps: low, change: 'down', reason: t('You logged pain last time. Lighter weight, and stop if it returns.') };
   }
 
   if (daysSince !== undefined && daysSince > 21) {
-    return { weight: Math.max(exercise.step, roundDown(topWeight * 0.9, exercise.step)), reps: low, change: 'down', reason: 'More than 3 weeks since last time. Start a little lighter.' };
+    return { weight: Math.max(exercise.step, roundDown(topWeight * 0.9, exercise.step)), reps: low, change: 'down', reason: t('More than 3 weeks since last time. Start a little lighter.') };
   }
 
   // New rep range (new phase): work out a matching weight from your best set
@@ -101,18 +102,18 @@ export function suggestNext({ exercise, row, history, lighterWeek, daysSince }: 
     const max = bestMax(last);
     const target = max / (1 + (low + (10 - row.rpe)) / 30);
     const weight = Math.max(exercise.step, roundDown(target, exercise.step));
-    return { weight, reps: low, change: weight > topWeight ? 'up' : 'same', reason: 'New rep range. This weight is worked out from your last session.' };
+    return { weight, reps: low, change: weight > topWeight ? 'up' : 'same', reason: t('New rep range. This weight is worked out from your last session.') };
   }
 
   const tooHard = last.rpe !== undefined && last.rpe > row.rpe + 1;
   if (minReps >= high && !tooHard) {
-    return { weight: topWeight + exercise.step, reps: low, change: 'up', reason: `You hit all your reps. Add ${exercise.step} kg.` };
+    return { weight: topWeight + exercise.step, reps: low, change: 'up', reason: t('You hit all your reps. Add {0} kg.', dec(exercise.step)) };
   }
   if (minReps >= high) {
-    return { weight: topWeight, reps: high, change: 'same', reason: 'All reps done, but it was very hard. Repeat this weight.' };
+    return { weight: topWeight, reps: high, change: 'same', reason: t('All reps done, but it was very hard. Repeat this weight.') };
   }
   if (minReps >= low) {
-    return { weight: topWeight, reps: Math.min(high, minReps + 1), change: 'up', reason: 'Same weight. Try 1 more rep in each set.' };
+    return { weight: topWeight, reps: Math.min(high, minReps + 1), change: 'up', reason: t('Same weight. Try 1 more rep in each set.') };
   }
 
   // Missed the low end. Twice in a row at this weight means the weight is too heavy.
@@ -121,7 +122,7 @@ export function suggestNext({ exercise, row, history, lighterWeek, daysSince }: 
     && Math.min(...before.sets.map((s) => s.reps)) < low
     && Math.max(...before.sets.map((s) => s.weight)) >= topWeight;
   if (missedTwice) {
-    return { weight: Math.max(exercise.step, roundDown(topWeight * 0.93, exercise.step)), reps: low, change: 'down', reason: 'Missed twice. Go a little lighter and build up again.' };
+    return { weight: Math.max(exercise.step, roundDown(topWeight * 0.93, exercise.step)), reps: low, change: 'down', reason: t('Missed twice. Go a little lighter and build up again.') };
   }
-  return { weight: topWeight, reps: low, change: 'same', reason: `Repeat this weight and aim for ${low} reps in every set.` };
+  return { weight: topWeight, reps: low, change: 'same', reason: t('Repeat this weight and aim for {0} reps in every set.', low) };
 }

@@ -1,4 +1,5 @@
 // Calendar file with one event per training day. Times are "floating", so they follow the phone's clock.
+import { t } from '../i18n';
 import { PROGRAM_WEEKS } from '../data/program';
 import { addDays, daysBetween } from './dates';
 import { clock, getSession, isRamadan, trainingTime, weekInfo, type RamadanSettings } from './program';
@@ -44,10 +45,10 @@ export function buildCalendar({ start, ramadan, from }: IcsOptions): string {
     const training = trainingTime(date, ramadan);
     const reminder = clock(training, -30);
     const details = [
-      `${s.focus}. About ${s.minutes} minutes.`,
-      fasting ? 'Ramadan session: less volume.' : 'Eat your small snack and drink water now.',
-      weekInfo(week).lighter ? 'Lighter week.' : '',
-      i % 7 === 6 ? 'Do your Sunday check-in in the app.' : '',
+      `${t(s.focus)}. ${t('About {0} minutes.', s.minutes)}`,
+      fasting ? t('Ramadan session: less volume.') : t('Eat your small snack and drink water now.'),
+      weekInfo(week).lighter ? t('Lighter week.') : '',
+      i % 7 === 6 ? t('Do your Sunday check-in in the app.') : '',
     ].filter(Boolean).join('\n');
     lines.push(
       'BEGIN:VEVENT',
@@ -55,9 +56,9 @@ export function buildCalendar({ start, ramadan, from }: IcsOptions): string {
       `DTSTAMP:${stamp(start, '00:00')}Z`,
       `DTSTART:${stamp(date, reminder)}`,
       `DTEND:${stamp(date, clock(training, Math.min(90, s.minutes)))}`,
-      `SUMMARY:${escape(`${s.name} at ${training} (week ${week})`)}`,
+      `SUMMARY:${escape(t('{0} at {1} (week {2})', t(s.name), training, week))}`,
       `DESCRIPTION:${escape(details)}`,
-      'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escape(`Get ready: ${s.name} at ${training}`)}`, 'TRIGGER:PT0M', 'END:VALARM',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escape(t('Get ready: {0} at {1}', t(s.name), training))}`, 'TRIGGER:PT0M', 'END:VALARM',
       'END:VEVENT',
     );
   }

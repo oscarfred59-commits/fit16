@@ -1,7 +1,7 @@
 // Values worked out from the saved data. Nothing here is stored.
 import type { SessionId } from '../data/types';
 import { extraSessionsAllowed, sevenDayAverage, type WeekRecord } from '../logic/adjust';
-import { calorieTarget, maintenanceCalories, stepTarget } from '../logic/calories';
+import { calorieTarget, maintenanceCalories, PROTEIN_TARGET, stepTarget } from '../logic/calories';
 import { addDays, daysBetween } from '../logic/dates';
 import { dayMenu, type PlannedMeal } from '../logic/menu';
 import type { ExerciseLog } from '../logic/progression';
@@ -9,6 +9,7 @@ import { isRamadan, planWeek, weekInfo, weekNumber, weekStart, type Variant, typ
 import type { AppState, DayLog, Profile } from './types';
 import type { Slot } from '../data/food/meals';
 
+export const proteinFor = (s: AppState) => PROTEIN_TARGET[s.settings.sex ?? 'man'];
 export const clampWeek = (w: number) => Math.min(16, Math.max(1, w));
 
 export function weekAverage(s: AppState, week: number): number | null {
@@ -24,15 +25,17 @@ export function planningWeight(s: AppState, profile: Profile, week: number): num
 }
 
 export function maintenance(s: AppState, profile: Profile, week: number): number {
-  return maintenanceCalories({ weightKg: planningWeight(s, profile, week), heightCm: profile.heightCm, age: profile.age }, s.settings.activityFactor);
+  return maintenanceCalories({ weightKg: planningWeight(s, profile, week), heightCm: profile.heightCm, age: profile.age, sex: s.settings.sex }, s.settings.activityFactor);
 }
 
 export function kcalTarget(s: AppState, week: number, extraChange = 0): number {
   const p = s.profile;
   if (!p) return 2200;
+  // No deficit in pregnancy, whatever the plan says
+  if (p.conditions.includes('pregnant')) return Math.round(maintenance(s, p, week) / 10) * 10;
   const adjustment = s.checkins.filter((c) => c.week < week).reduce((sum, c) => sum + c.kcalChange, 0) + extraChange;
   return calorieTarget({
-    weightKg: planningWeight(s, p, week), heightCm: p.heightCm, age: p.age,
+    weightKg: planningWeight(s, p, week), heightCm: p.heightCm, age: p.age, sex: s.settings.sex,
     activityFactor: s.settings.activityFactor, deficit: s.settings.deficit, adjustment,
   });
 }
@@ -47,7 +50,7 @@ export function menuFor(s: AppState, date: string): PlannedMeal[] {
   const week = clampWeek(weekNumber(date, s.settings.startDate));
   return dayMenu({
     week, date, kcalTarget: kcalTarget(s, week), includeSnack: s.settings.includeSnack,
-    avoid: s.profile?.avoid ?? [], swaps: s.days[date]?.swaps ?? {}, ramadan: s.settings.ramadan,
+    avoid: s.profile?.avoid ?? [], swaps: s.days[date]?.swaps ?? {}, ramadan: s.settings.ramadan, sex: s.settings.sex,
   });
 }
 

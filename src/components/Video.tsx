@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import videos from '../data/videos.json';
 import { Icon } from './icons';
+import { t } from '../i18n';
 
 /** Shows a picture first. The YouTube player loads only after a tap, which saves mobile data. */
 export function Video({ exerciseId }: { exerciseId: string }) {
@@ -22,11 +23,11 @@ export function Video({ exerciseId }: { exerciseId: string }) {
     );
   }
   return (
-    <button className="video" onClick={() => setPlaying(true)} aria-label={`Play video: ${video.title}`}>
+    <button className="video" onClick={() => setPlaying(true)} aria-label={t('Play video: {0}', video.title)}>
       {!noImage && <img src={`https://i.ytimg.com/vi/${video.youtube}/hqdefault.jpg`} alt="" loading="lazy" onError={() => setNoImage(true)} />}
       <span className="play">
         <i><Icon name="play" size={30} /></i>
-        <span className="small">{noImage ? 'Video needs internet' : video.channel}</span>
+        <span className="small">{noImage ? t('Video needs internet') : video.channel}</span>
       </span>
     </button>
   );

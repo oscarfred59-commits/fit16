@@ -1,4 +1,5 @@
 // The Sunday rules: compare weekly average weights and propose one change at most.
+import { dec, msg, t, thousands } from '../i18n';
 import { KCAL_FLOOR } from './calories';
 
 export const SLOW_LOSS = 0.4;
@@ -32,6 +33,8 @@ export interface AdjustInput {
   nextWeekLighter: boolean;
   /** True when Ramadan mode covers next week */
   nextWeekRamadan?: boolean;
+  /** Lowest calorie target allowed */
+  floor?: number;
 }
 
 export interface Proposal {
@@ -66,15 +69,15 @@ export function extraSessionsAllowed({ sleep, energy, pain, lighterWeek, ramadan
 }
 
 const none = (title: string, reason: string, rate: number | null = null): Proposal => ({
-  kind: 'none', kcalChange: 0, stepsChange: 0, extraSessions: 0, title, reason, rate,
+  kind: 'none', kcalChange: 0, stepsChange: 0, extraSessions: 0, title: t(title), reason, rate,
 });
 
 export function proposeAdjustment(input: AdjustInput): Proposal {
-  const { weeks, currentKcal, currentStepBonus, nextWeekLighter, nextWeekRamadan } = input;
+  const { weeks, currentKcal, currentStepBonus, nextWeekLighter, nextWeekRamadan, floor = KCAL_FLOOR.man } = input;
   const now = weeks[weeks.length - 1];
-  if (!now) return none('Keep going', 'There is no data yet.');
+  if (!now) return none(msg('Keep going'), t('There is no data yet.'));
   if (now.average === null) {
-    return none('No change', `Weigh yourself at least ${MIN_WEIGH_INS} mornings a week, so the app can compare your averages.`);
+    return none(msg('No change'), t('Weigh yourself at least {0} mornings a week, so the app can compare your averages.', MIN_WEIGH_INS));
   }
 
   const byWeek = new Map(weeks.map((w) => [w.week, w]));
@@ -86,7 +89,7 @@ export function proposeAdjustment(input: AdjustInput): Proposal {
   const thisLoss = loss(now.week);
   const prevLoss = loss(now.week - 1);
   if (thisLoss === null || prevLoss === null) {
-    return none('No change', 'The app needs 2 full weeks of loss to compare. Keep weighing yourself in the morning.', thisLoss);
+    return none(msg('No change'), t('The app needs 2 full weeks of loss to compare. Keep weighing yourself in the morning.'), thisLoss);
   }
   const rate = Math.round(((thisLoss + prevLoss) / 2) * 100) / 100;
 
@@ -96,16 +99,16 @@ export function proposeAdjustment(input: AdjustInput): Proposal {
 
   // Too fast: both weeks must come after week 2, because the first kilos are mostly water
   if (thisLoss > FAST_LOSS && prevLoss > FAST_LOSS && now.week - 1 > 2) {
-    if (weeksSinceChange < 2) return none('Wait one more week', 'You changed the plan last week. Give it 2 weeks before changing again.', rate);
+    if (weeksSinceChange < 2) return none(msg('Wait one more week'), t('You changed the plan last week. Give it 2 weeks before changing again.'), rate);
     return {
       kind: 'add', kcalChange: ADD_KCAL, stepsChange: 0, extraSessions: 0, rate,
-      title: `Eat ${ADD_KCAL} kcal more a day`,
-      reason: `You lost more than ${FAST_LOSS} kg a week for 2 weeks. That is too fast and can cost you muscle.`,
+      title: t('Eat {0} kcal more a day', ADD_KCAL),
+      reason: t('You lost more than {0} kg a week for 2 weeks. That is too fast and can cost you muscle.', dec(FAST_LOSS)),
     };
   }
 
   if (thisLoss < SLOW_LOSS && prevLoss < SLOW_LOSS) {
-    if (weeksSinceChange < 2) return none('Wait one more week', 'You changed the plan last week. Give it 2 weeks before changing again.', rate);
+    if (weeksSinceChange < 2) return none(msg('Wait one more week'), t('You changed the plan last week. Give it 2 weeks before changing again.'), rate);
 
     // Activity first. Food is cut only when more activity was already tried and the loss stayed slow since then.
     const triedActivity = lastChange?.applied === 'steps' || lastChange?.applied === 'extra-sessions';
@@ -116,32 +119,32 @@ export function proposeAdjustment(input: AdjustInput): Proposal {
       if (extraSessionsAllowed({ sleep: now.sleep, energy: now.energy, pain: now.pain, lighterWeek: nextWeekLighter, ramadan: nextWeekRamadan })) {
         return {
           kind: 'extra-sessions', kcalChange: 0, stepsChange: 0, extraSessions: 2, rate,
-          title: 'Add up to 2 easy cardio sessions a week',
-          reason: `You lost less than ${SLOW_LOSS} kg a week for 2 weeks, and your sleep and energy are good.`,
+          title: t('Add up to 2 easy cardio sessions a week'),
+          reason: t('You lost less than {0} kg a week for 2 weeks, and your sleep and energy are good.', dec(SLOW_LOSS)),
         };
       }
       if (currentStepBonus + STEP_BONUS <= MAX_STEP_BONUS) {
         return {
           kind: 'steps', kcalChange: 0, stepsChange: STEP_BONUS, extraSessions: 0, rate,
-          title: `Walk ${STEP_BONUS.toLocaleString('en-US')} more steps a day`,
-          reason: `You lost less than ${SLOW_LOSS} kg a week for 2 weeks. Moving more comes before eating less.`,
+          title: t('Walk {0} more steps a day', thousands(STEP_BONUS)),
+          reason: t('You lost less than {0} kg a week for 2 weeks. Moving more comes before eating less.', dec(SLOW_LOSS)),
         };
       }
     }
-    const cut = Math.min(CUT_KCAL, currentKcal - KCAL_FLOOR);
+    const cut = Math.min(CUT_KCAL, currentKcal - floor);
     if (cut > 0) {
       return {
         kind: 'cut', kcalChange: -cut, stepsChange: 0, extraSessions: 0, rate,
-        title: `Eat ${cut} kcal less a day`,
-        reason: 'More activity was not enough after 2 weeks. Bread, starch and oil get a little smaller. Protein stays the same.',
+        title: t('Eat {0} kcal less a day', cut),
+        reason: t('More activity was not enough after 2 weeks. Bread, starch and oil get a little smaller. Protein stays the same.'),
       };
     }
     return none(
-      'No cut: you are at the minimum',
-      `Your target is already ${KCAL_FLOOR.toLocaleString('en-US')} kcal, the lowest this plan allows. Check oil, bread, drinks and snacks for uncounted calories, and compare your waist.`,
+      msg('No cut: you are at the minimum'),
+      t('Your target is already {0} kcal, the lowest this plan allows. Check oil, bread, drinks and snacks for uncounted calories, and compare your waist.', thousands(floor)),
       rate,
     );
   }
 
-  return none('On track: no change', `Your average loss is ${rate.toFixed(1)} kg a week. Keep doing the same.`, rate);
+  return none(msg('On track: no change'), t('Your average loss is {0} kg a week. Keep doing the same.', dec(rate)), rate);
 }

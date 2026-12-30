@@ -2,7 +2,8 @@
 import { ingredientById, type FoodTag, type IngredientId } from '../data/food/ingredients';
 import { getMeal, meals, type Meal, type Slot } from '../data/food/meals';
 import { menuWeeks, ramadanMenu } from '../data/food/menus';
-import { KCAL_FLOOR } from './calories';
+import { decIn, tIn, type Lang } from '../i18n';
+import { KCAL_FLOOR, type Sex } from './calories';
 import { daysBetween, weekday } from './dates';
 import { isRamadan, type RamadanSettings } from './program';
 
@@ -26,23 +27,24 @@ export interface MenuOptions {
   avoid: FoodTag[];
   swaps: Partial<Record<Slot, string>>;
   ramadan: RamadanSettings;
+  sex?: Sex;
 }
 
 /** Clock time of a meal. In Ramadan nothing falls between fajr and sunset. */
 export function slotTime(slot: Slot, ramadan: boolean): string {
   if (ramadan && slot === 'dinner') return 'late evening';
   if (ramadan && slot === 'snack') return 'after dinner';
-  return slotInfo[slot].time.toLowerCase();
+  return slotInfo[slot].time;
 }
 
-export const slotInfo: Record<Slot, { name: string; fr: string; time: string }> = {
-  pre: { name: 'Pre-gym snack', fr: 'Avant le sport', time: '08:15' },
-  breakfast: { name: 'Breakfast', fr: 'Petit-déjeuner', time: '10:45' },
-  lunch: { name: 'Lunch', fr: 'Déjeuner', time: '14:00' },
-  dinner: { name: 'Dinner', fr: 'Dîner', time: '20:00' },
-  snack: { name: 'Snack (optional)', fr: 'Collation (facultatif)', time: '17:00' },
-  iftar: { name: 'Iftar', fr: 'Iftar', time: 'Sunset' },
-  suhoor: { name: 'Suhoor', fr: 'Souhour', time: 'Before fajr' },
+export const slotInfo: Record<Slot, { name: string; time: string }> = {
+  pre: { name: 'Pre-gym snack', time: '08:15' },
+  breakfast: { name: 'Breakfast', time: '10:45' },
+  lunch: { name: 'Lunch', time: '14:00' },
+  dinner: { name: 'Dinner', time: '20:00' },
+  snack: { name: 'Snack (optional)', time: '17:00' },
+  iftar: { name: 'Iftar', time: 'sunset' },
+  suhoor: { name: 'Suhoor', time: 'before fajr' },
 };
 
 export const entriesOf = (p: Portions) => Object.entries(p) as [IngredientId, number][];
@@ -76,6 +78,18 @@ export function scalePortions(p: Portions, factor: number, round: 'near' | 'up' 
   return out;
 }
 
+/** Smaller portions of meat, fish, cheese, thick yogurt and dry beans for women, who need less protein. Eggs stay whole. */
+export function portionsFor(meal: Meal, sex: Sex = 'man'): Portions {
+  if (sex === 'man') return meal.items;
+  const out: Portions = {};
+  for (const [id, g] of entriesOf(meal.items)) {
+    const i = ingredientById[id];
+    const big = i.aisle === 'meat' || i.aisle === 'fish' || (i.protein >= 10 && !i.flex && (i.aisle === 'dairy' || i.tags?.includes('legumes')) && !i.piece);
+    out[id] = big ? Math.round((g * 0.75) / 5) * 5 : g;
+  }
+  return out;
+}
+
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 export function hasTag(meal: Meal, tags: FoodTag[]): boolean {
@@ -104,15 +118,16 @@ export function plannedIds(o: Pick<MenuOptions, 'week' | 'date' | 'includeSnack'
 }
 
 export function dayMenu(o: MenuOptions): PlannedMeal[] {
-  const plan = plannedIds(o).map(([slot, id]) => ({ slot, plannedId: id, meal: allowedMeal(id, o.avoid) }));
-  const base = plan.reduce((s, p) => s + nutrition(p.meal.items).kcal, 0);
-  const flex = plan.reduce((s, p) => s + flexKcal(p.meal.items), 0);
+  const plan = plannedIds(o).map(([slot, id]) => ({ slot, plannedId: id, meal: allowedMeal(id, o.avoid) }))
+    .map((p) => ({ ...p, items: portionsFor(p.meal, o.sex) }));
+  const base = plan.reduce((s, p) => s + nutrition(p.items).kcal, 0);
+  const flex = plan.reduce((s, p) => s + flexKcal(p.items), 0);
   const factor = clamp(1 + (o.kcalTarget - base) / flex, 0.35, 2.2);
-  const portions = plan.map((p) => scalePortions(p.meal.items, factor));
+  const portions = plan.map((p) => scalePortions(p.items, factor));
 
-  // Rounding must never take the day below the 1,900 kcal minimum
+  // Rounding must never take the day below the calorie minimum
   const total = () => portions.reduce((s, p) => s + nutrition(p).kcal, 0);
-  for (let guard = 0; total() < KCAL_FLOOR && guard < 40; guard += 1) {
+  for (let guard = 0; total() < KCAL_FLOOR[o.sex ?? 'man'] && guard < 40; guard += 1) {
     const p = portions[(guard + 1) % portions.length];
     const id = entriesOf(p).find(([i]) => ingredientById[i].flex)?.[0];
     if (id) p[id] = (p[id] ?? 0) + stepOf(id);
@@ -126,9 +141,10 @@ export function dayMenu(o: MenuOptions): PlannedMeal[] {
       // A swap is resized to the calories of the meal it replaces
       meal = getMeal(swapId);
       const goal = nutrition(portions[i]).kcal;
-      const own = nutrition(meal.items).kcal;
-      const own_flex = flexKcal(meal.items);
-      grams = own_flex > 0 ? scalePortions(meal.items, clamp(1 + (goal - own) / own_flex, 0.3, 2.5), 'up') : meal.items;
+      const items = portionsFor(meal, o.sex);
+      const own = nutrition(items).kcal;
+      const own_flex = flexKcal(items);
+      grams = own_flex > 0 ? scalePortions(items, clamp(1 + (goal - own) / own_flex, 0.3, 2.5), 'up') : items;
     }
     const n = nutrition(grams);
     return { slot: p.slot, plannedId: p.meal.id, meal, grams, kcal: Math.round(n.kcal), protein: Math.round(n.protein) };
@@ -136,20 +152,18 @@ export function dayMenu(o: MenuOptions): PlannedMeal[] {
 }
 
 /** "210 g raw (about 160 g cooked)", "3 eggs" */
-export function amountText(id: IngredientId, grams: number, lang: 'en' | 'fr' = 'en'): string {
+export function amountText(id: IngredientId, grams: number, lang: Lang = 'en'): string {
   const i = ingredientById[id];
-  if (i.piece) {
-    const n = Math.round((grams / i.piece) * 2) / 2;
-    const name = i.pieceName?.[lang === 'fr' ? 1 : 0] ?? '';
-    return `${n} ${name}${n > 1 ? 's' : ''} (${grams} g)`;
-  }
-  if (id === 'oliveOil') {
-    const spoons = Math.max(0.5, Math.round((grams / 4.5) * 2) / 2);
-    return lang === 'fr' ? `${grams} g (${spoons} c. à café)` : `${grams} g (${spoons} tsp)`;
-  }
-  if (i.cooked) {
-    const c = Math.round((grams * i.cooked) / 5) * 5;
-    return lang === 'fr' ? `${grams} g (≈ ${c} g cuit)` : `${grams} g (≈ ${c} g cooked)`;
-  }
-  return `${grams} g`;
+  const g = tIn(lang, '{0} g', grams);
+  if (i.piece) return `${pieces(i.pieceName?.[0] ?? '', Math.round((grams / i.piece) * 2) / 2, lang)} (${g})`;
+  if (id === 'oliveOil') return tIn(lang, '{0} ({1} tsp)', g, decIn(lang, Math.max(0.5, Math.round((grams / 4.5) * 2) / 2), 0));
+  if (i.cooked) return tIn(lang, '{0} (≈ {1} g cooked)', g, Math.round((grams * i.cooked) / 5) * 5);
+  return g;
+}
+
+/** "3 eggs", "3 œufs". Arabic keeps one form of the word with every number. */
+export function pieces(name: string, n: number, lang: Lang): string {
+  const word = tIn(lang, name);
+  const count = decIn(lang, n, 0);
+  return lang === 'ar' ? `${word} × ${count}` : `${count} ${word}${n > 1 ? 's' : ''}`;
 }

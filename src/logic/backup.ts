@@ -1,4 +1,6 @@
 // Backup file: everything the app stores, as one JSON file that only you keep.
+import { t } from '../i18n';
+
 export const BACKUP_VERSION = 1;
 
 export interface BackupPhoto {
@@ -36,16 +38,16 @@ export function parseBackup(text: string): Backup {
   try {
     raw = JSON.parse(text);
   } catch {
-    throw new Error('This file is not a Fit16 backup.');
+    throw new Error(t('This file is not a Fit16 backup.'));
   }
-  if (!isObject(raw) || raw.app !== 'fit16' || !isObject(raw.data)) throw new Error('This file is not a Fit16 backup.');
-  if (typeof raw.version !== 'number' || raw.version > BACKUP_VERSION) throw new Error('This backup comes from a newer version of the app. Update the app first.');
+  if (!isObject(raw) || raw.app !== 'fit16' || !isObject(raw.data)) throw new Error(t('This file is not a Fit16 backup.'));
+  if (typeof raw.version !== 'number' || raw.version > BACKUP_VERSION) throw new Error(t('This backup comes from a newer version of the app. Update the app first.'));
   const d = raw.data;
   const list = (key: string, test: (x: Record<string, unknown>) => boolean) => {
     const v = d[key];
-    if (!Array.isArray(v) || !v.every((x) => isObject(x) && test(x))) throw new Error('This backup file is damaged.');
+    if (!Array.isArray(v) || !v.every((x) => isObject(x) && test(x))) throw new Error(t('This backup file is damaged.'));
   };
-  if (!isObject(d.kv)) throw new Error('This backup file is damaged.');
+  if (!isObject(d.kv)) throw new Error(t('This backup file is damaged.'));
   list('days', (x) => typeof x.date === 'string');
   list('sessions', (x) => typeof x.id === 'string' && typeof x.date === 'string');
   list('checkins', (x) => typeof x.week === 'number');
