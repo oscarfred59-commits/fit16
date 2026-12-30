@@ -1,0 +1,8 @@
+node_modules
+dist
+dev-dist
+*.log
+.DS_Store
+# Personal backups must never be committed: this repository is public
+fit16-backup*.json
+*.ics
